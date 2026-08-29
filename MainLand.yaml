@@ -1,0 +1,766 @@
+##### ---------------------------------------------------------------------------------------------------- #####
+##### BEGIN #####
+allow-lan: true # 允许局域网连接
+bind-address: "*" # 绑定 IP 地址，仅作用于 allow-lan 为 true，'*'表示所有地址
+mode: rule
+log-level: warning # 日志等级 silent/error/warning/info/debug
+ipv6: false # 开启 IPv6 总开关，关闭阻断所有 IPv6 链接和屏蔽 DNS 请求 AAAA 记录
+profile:
+  store-selected: true # 储存 API 对策略组的选择，以供下次启动时使用
+  store-fake-ip: false # 储存 fakeip 映射表，域名再次发生连接时，使用原有映射地址
+unified-delay: true # 开启统一延迟时，会计算 RTT，以消除连接握手等带来的不同类型节点的延迟差异
+tcp-concurrent: true # 启用 TCP 并发连接，将会使用 dns 解析出的所有 IP 地址进行连接，使用第一个成功的连接
+##### END #####
+##### ---------------------------------------------------------------------------------------------------- #####
+##### BEGIN inbound #####
+# 入站端口。allow-lan 已开启，局域网内设备可直接把代理地址指向本机这个端口
+mixed-port: 7890 # 同时支持 HTTP 和 SOCKS5 的混合端口
+# socks-port: 7891   # 如需单独的 SOCKS5 端口可取消注释
+# port: 7892         # 如需单独的 HTTP 端口可取消注释
+
+# 以下为透明代理端口（用于 iptables/nftables 重定向整机或网关流量），
+# 如果本机只是作为局域网内的普通代理服务器使用，不需要打开，保持注释即可；
+# 如果打算把本机当网关，让接入设备无需手动设置代理即可全部流量走它，再启用。
+# redir-port: 7893
+# tproxy-port: 7894
+
+external-controller: 0.0.0.0:9090 # RESTful API 监听地址，面板/程序化管理都靠它
+external-ui: ui # 面板静态文件目录，对应之前脚本安装的 metacubexd/yacd
+secret: "wmG}Z.*4Ph7x" # 面板/API 鉴权密钥，务必修改，否则任何人都能连你的控制端口
+##### END inbound #####
+##### ---------------------------------------------------------------------------------------------------- #####
+##### BEGIN geox-url #####
+geox-url:
+  geoip: "https://ghfast.top/https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.dat"
+  geosite: "https://ghfast.top/https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat"
+  mmdb: "https://ghfast.top/https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/country.mmdb"
+  asn: "https://ghfast.top/https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/GeoLite2-ASN.mmdb"
+geo-auto-update: true
+geo-update-interval: 24
+geodata-mode: false # false = GEOIP 规则用 country.mmdb 匹配（更精确）；GEOSITE 规则始终使用 geosite.dat，不受此项影响
+##### END geox-url #####
+##### ---------------------------------------------------------------------------------------------------- #####
+##### BEGIN proxy-groups #####
+proxy-groups:
+  ### BEGIN DEFAULT ###
+  - name: 🔑 Default
+    include-all: true
+    type: select
+    proxies:
+      - 🇺🇸
+      - 🇭🇰
+      - 🇨🇳
+      - 🇸🇬
+      - 🇯🇵
+      - 🇰🇷
+      - DIRECT
+      - REJECT
+  - name: 💡 Point
+    include-all: true
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 🇺🇸
+      - 🇭🇰
+      - 🇨🇳
+      - 🇸🇬
+      - 🇯🇵
+      - 🇰🇷
+      - DIRECT
+      - REJECT
+  - name: 💫 Special
+    include-all: true
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 🇺🇸
+      - 🇭🇰
+      - 🇨🇳
+      - 🇸🇬
+      - 🇯🇵
+      - 🇰🇷
+      - DIRECT
+      - REJECT
+  - name: 🚧 Temp
+    include-all: true
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 🇺🇸
+      - 🇭🇰
+      - 🇨🇳
+      - 🇸🇬
+      - 🇯🇵
+      - 🇰🇷
+      - DIRECT
+      - REJECT
+  - name: 💿 Media
+    include-all: true
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 🇺🇸
+      - 🇭🇰
+      - 🇨🇳
+      - 🇸🇬
+      - 🇯🇵
+      - 🇰🇷
+      - DIRECT
+      - REJECT
+  - name: 🧬 Proxy
+    type: select
+    proxies:
+      - 🔑 Default
+      - DIRECT
+      - ♻️ Url-Test
+      - 🔯 Fallback
+      - 🔮 Load-Balance
+      - REJECT
+  - name: 💠 Direct
+    type: select
+    proxies:
+      - DIRECT
+      - REJECT
+      - 🧬 Proxy
+  - name: ⛔ Ban
+    type: select
+    proxies:
+      - REJECT
+      - DIRECT
+      - 🧬 Proxy
+  - name: ⭕ Unban
+    type: select
+    proxies:
+      - DIRECT
+      - 🧬 Proxy
+      - REJECT
+  - name: 🐟 Final
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - DIRECT
+      - REJECT
+  ### END DEFAULT ###
+
+  ### BEGIN TEST ###
+  - name: ♻️ Url-Test
+    type: url-test
+    include-all: true
+    interval: 300
+    tolerance: 50
+  - name: 🔯 Fallback
+    type: fallback
+    include-all: true
+    interval: 300
+    tolerance: 50
+  - name: 🔮 Load-Balance
+    type: load-balance
+    include-all: true
+    interval: 300
+    tolerance: 50
+  ### END TEST ###
+
+  ### BEGIN MINE ###
+  - name: 💪 ForceD
+    type: select
+    proxies:
+      - DIRECT
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - REJECT
+  - name: 💪 ForceP
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - DIRECT
+      - REJECT
+  ### END MINE ###
+
+  ### BEGIN MINE OTHER ###
+  - name: 🧲 BTD
+    type: select
+    proxies:
+      - DIRECT
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - REJECT
+  - name: 🧲 BTP
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - DIRECT
+      - REJECT
+  - name: ☁️ PikPakD
+    type: select
+    proxies:
+      - DIRECT
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - REJECT
+  - name: ☁️ PikPakP
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - DIRECT
+      - REJECT
+  ### END MINE OTHER ###
+
+  ### BEGIN SERVICE ###
+  - name: 💬 AI
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - DIRECT
+      - REJECT
+  - name: 📹 Youtube
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - DIRECT
+      - REJECT
+  - name: 🖼️ Google
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - DIRECT
+      - REJECT
+  - name: 👾 Github
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - DIRECT
+      - REJECT
+  - name: ☁️ OneDrive
+    type: select
+    proxies:
+      - DIRECT
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - REJECT
+  - name: 🌆 Microsoft
+    type: select
+    proxies:
+      - DIRECT
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - REJECT
+  - name: 🍎 Apple
+    type: select
+    proxies:
+      - DIRECT
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - REJECT
+  - name: 📟 ProxyIM
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - DIRECT
+      - REJECT
+  - name: 🌌 Social
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - DIRECT
+      - REJECT
+  ### END SERVICE ###
+
+  ### BEGIN GAME ###
+  - name: 🎮 Game
+    type: select
+    proxies:
+      - 🧬 Proxy
+      - 💡 Point
+      - 💫 Special
+      - 🚧 Temp
+      - DIRECT
+      - REJECT
+  ### END GAME ###
+
+  ### BEGIN MEDIA ###
+  - name: 📺 BilibiliHMT
+    type: select
+    proxies:
+      - DIRECT
+      - 🇭🇰
+      - 🇨🇳
+      - REJECT
+  - name: 🎥 Media
+    type: select
+    proxies:
+      - 💿 Media
+      - DIRECT
+      - REJECT
+  ### END MEDIA ###
+
+  ### BEGIN COUNTRY ###
+  - name: 🇺🇸
+    include-all: true
+    filter: (?i)🇺🇸|美|US|USA|United.*States
+    type: url-test
+    interval: 300
+    tolerance: 50
+  - name: 🇭🇰
+    include-all: true
+    filter: (?i)🇭🇰|港|HK|HKG|Hong.*Kong
+    type: url-test
+    interval: 300
+    tolerance: 50
+  - name: 🇨🇳
+    include-all: true
+    filter: (?i)🇨🇳|台|臺|TW|TWN|Tai.*wan
+    type: url-test
+    interval: 300
+    tolerance: 50
+  - name: 🇸🇬
+    include-all: true
+    filter: (?i)🇸🇬|新|坡|新加坡|狮城|SG|SGP|Singapore
+    type: url-test
+    interval: 300
+    tolerance: 50
+  - name: 🇯🇵
+    include-all: true
+    filter: (?i)🇯🇵|日|JP|JPN|Japan
+    type: url-test
+    interval: 300
+    tolerance: 50
+  - name: 🇰🇷
+    include-all: true
+    filter: (?i)🇰🇷|韩|韓|KOR|Korea
+    type: url-test
+    interval: 300
+    tolerance: 50
+  ### END COUNTRY ###
+##### END proxy-groups #####
+##### ---------------------------------------------------------------------------------------------------- #####
+##### BEGIN rule-providers #####
+rule-providers:
+  Ban:
+    url: https://ghfast.top/https://raw.githubusercontent.com/Kansensha/Lamp/main/Ban.list
+    path: ./ruleset/Ban.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  Unban:
+    url: https://ghfast.top/https://raw.githubusercontent.com/Kansensha/Lamp/main/Unban.list
+    path: ./ruleset/Unban.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+
+  ForceD:
+    url: https://ghfast.top/https://raw.githubusercontent.com/Kansensha/Lamp/main/ForceD.list
+    path: ./ruleset/ForceD.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  ForceP:
+    url: https://ghfast.top/https://raw.githubusercontent.com/Kansensha/Lamp/main/ForceP.list
+    path: ./ruleset/ForceP.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  Point:
+    url: https://ghfast.top/https://raw.githubusercontent.com/Kansensha/Lamp/main/Point.list
+    path: ./ruleset/Point.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  Special:
+    url: https://ghfast.top/https://raw.githubusercontent.com/Kansensha/Lamp/main/Special.list
+    path: ./ruleset/Special.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  Temp:
+    url: https://ghfast.top/https://raw.githubusercontent.com/Kansensha/Lamp/main/Temp.list
+    path: ./ruleset/Temp.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+
+  BTD:
+    url: https://ghfast.top/https://raw.githubusercontent.com/Kansensha/Lamp/main/BTD.list
+    path: ./ruleset/BTD.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  BTP:
+    url: https://ghfast.top/https://raw.githubusercontent.com/Kansensha/Lamp/main/BTP.list
+    path: ./ruleset/BTP.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  PikPakD:
+    url: https://ghfast.top/https://raw.githubusercontent.com/Kansensha/Lamp/main/PikPakD.list
+    path: ./ruleset/PikPakD.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  PikPakP:
+    url: https://ghfast.top/https://raw.githubusercontent.com/Kansensha/Lamp/main/PikPakP.list
+    path: ./ruleset/PikPakP.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+
+  SteamCN:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/SteamCN.list
+    path: ./ruleset/SteamCN.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+
+  Epic:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Epic.list
+    path: ./ruleset/Epic.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  Origin:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Origin.list
+    path: ./ruleset/Origin.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  Sony:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Sony.list
+    path: ./ruleset/Sony.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  Nintendo:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Nintendo.list
+    path: ./ruleset/Nintendo.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  Steam:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Steam.list
+    path: ./ruleset/Steam.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+
+  AI:
+    url: https://ghfast.top/https://raw.githubusercontent.com/Kansensha/Lamp/main/AI.list
+    path: ./ruleset/AI.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+
+  GoogleCN:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/GoogleCN.list
+    path: ./ruleset/GoogleCN.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  GoogleFCM:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/GoogleFCM.list
+    path: ./ruleset/GoogleFCM.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+
+  YouTube:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/YouTube.list
+    path: ./ruleset/YouTube.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  GoogleCNProxyIP:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/GoogleCNProxyIP.list
+    path: ./ruleset/GoogleCNProxyIP.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  Google:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Google.list
+    path: ./ruleset/Google.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  OneDrive:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/OneDrive.list
+    path: ./ruleset/OneDrive.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  Microsoft:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Microsoft.list
+    path: ./ruleset/Microsoft.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  Apple:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Apple.list
+    path: ./ruleset/Apple.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  Telegram:
+    url: https://ghfast.top/https://raw.githubusercontent.com/Kansensha/Lamp/main/Telegram.list
+    path: ./ruleset/Telegram.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+  TelegramAlt:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Telegram.list
+    path: ./ruleset/TelegramAlt.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+
+  BilibiliHMT:
+    url: https://ghfast.top/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/BilibiliHMT.list
+    path: ./ruleset/BilibiliHMT.list
+    behavior: classical
+    interval: 86400
+    format: text
+    type: http
+
+  fake-ip-filter:
+    url: https://ghfast.top/https://raw.githubusercontent.com/Kansensha/Lamp/main/fake-ip-filter.yaml
+    path: ./ruleset/fake-ip-filter.yaml
+    behavior: domain
+    interval: 86400
+    type: http
+##### END rule-providers #####
+##### ---------------------------------------------------------------------------------------------------- #####
+##### BEGIN rules #####
+rules:
+  - "RULE-SET,Ban,⛔ Ban"
+  - "RULE-SET,Unban,⭕ Unban"
+
+  - "GEOSITE,private,💠 Direct"
+  - "GEOIP,private,💠 Direct,no-resolve"
+
+  - "RULE-SET,ForceD,💪 ForceD"
+  - "RULE-SET,ForceP,💪 ForceP"
+  - "RULE-SET,Point,💡 Point"
+  - "RULE-SET,Special,💫 Special"
+  - "RULE-SET,Temp,🚧 Temp"
+
+  - "RULE-SET,BTD,🧲 BTD"
+  - "RULE-SET,BTP,🧲 BTP"
+  - "RULE-SET,PikPakD,☁️ PikPakD"
+  - "RULE-SET,PikPakP,☁️ PikPakP"
+
+  - "RULE-SET,SteamCN,💠 Direct"
+  - "GEOSITE,category-games@cn,💠 Direct"
+  - "GEOSITE,category-game-platforms-download,💠 Direct"
+  - "GEOSITE,category-public-tracker,💠 Direct"
+
+  - "RULE-SET,Epic,🎮 Game"
+  - "RULE-SET,Origin,🎮 Game"
+  - "RULE-SET,Sony,🎮 Game"
+  - "RULE-SET,Nintendo,🎮 Game"
+  - "RULE-SET,Steam,🎮 Game"
+  - "GEOSITE,steam,🎮 Game"
+  - "GEOSITE,category-games,🎮 Game"
+
+  - "RULE-SET,AI,💬 AI"
+  - "GEOSITE,category-ai-!cn,💬 AI"
+  - "GEOSITE,openai,💬 AI"
+  - "GEOSITE,anthropic,💬 AI"
+  - "GEOSITE,xai,💬 AI"
+  - "GEOSITE,bing,💬 AI"
+  - "GEOSITE,google-deepmind,💬 AI"
+  - "GEOSITE,google-gemini,💬 AI"
+  - "GEOSITE,apple-intelligence,💬 AI"
+  - "GEOSITE,groq,💬 AI"
+  - "GEOSITE,perplexity,💬 AI"
+  - "GEOSITE,poe,💬 AI"
+  - "GEOSITE,cursor,💬 AI"
+
+  - "RULE-SET,GoogleCN,💠 Direct"
+  - "GEOSITE,google-cn,💠 Direct"
+  - "RULE-SET,GoogleFCM,💠 Direct"
+  - "GEOSITE,googlefcm,💠 Direct"
+
+  - "RULE-SET,YouTube,📹 Youtube"
+  - "GEOSITE,youtube,📹 Youtube"
+  - "RULE-SET,GoogleCNProxyIP,🖼️ Google"
+  - "RULE-SET,Google,🖼️ Google"
+  - "GEOSITE,google,🖼️ Google"
+  - "GEOIP,google,🖼️ Google,no-resolve"
+  - "GEOSITE,github,👾 Github"
+  - "RULE-SET,OneDrive,☁️ OneDrive"
+  - "GEOSITE,onedrive,☁️ OneDrive"
+  - "RULE-SET,Microsoft,🌆 Microsoft"
+  - "GEOSITE,microsoft,🌆 Microsoft"
+  - "RULE-SET,Apple,🍎 Apple"
+  - "GEOSITE,apple,🍎 Apple"
+  - "RULE-SET,Telegram,📟 ProxyIM"
+  - "RULE-SET,TelegramAlt,📟 ProxyIM"
+  - "GEOIP,telegram,📟 ProxyIM,no-resolve"
+  - "GEOSITE,category-communication,📟 ProxyIM"
+  - "GEOSITE,category-social-media-!cn,🌌 Social"
+  - "GEOIP,twitter,🌌 Social,no-resolve"
+  - "GEOIP,facebook,🌌 Social,no-resolve"
+
+  - "RULE-SET,BilibiliHMT,📺 BilibiliHMT"
+
+  - "GEOSITE,category-entertainment,🎥 Media"
+  - "GEOSITE,netflix,🎥 Media"
+  - "GEOIP,netflix,🎥 Media,no-resolve"
+  - "GEOSITE,disney,🎥 Media"
+  - "GEOSITE,hbo,🎥 Media"
+  - "GEOSITE,primevideo,🎥 Media"
+  - "GEOSITE,apple-tvplus,🎥 Media"
+
+  - "GEOSITE,gfw,🧬 Proxy"
+  - "GEOSITE,geolocation-!cn,🧬 Proxy"
+  - "GEOSITE,CN,💠 Direct"
+  - "GEOIP,CN,💠 Direct,no-resolve"
+  - "MATCH,🐟 Final"
+##### END rules #####
+##### ---------------------------------------------------------------------------------------------------- #####
+##### BEGIN dns #####
+dns:
+  enable: true
+  cache-algorithm: arc
+  prefer-h3: false
+  use-hosts: true
+  use-system-hosts: true
+  listen: 0.0.0.0:1053
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  #fake-ip-range6: fdfe:dcba:9876::1/64
+  fake-ip-filter-mode: blacklist
+  fake-ip-filter:
+    - rule-set:fake-ip-filter
+    - geosite:connectivity-check
+    - geosite:private
+    - geosite:category-games
+  default-nameserver:
+    - 223.5.5.5
+    # 简化配置，因此注释
+    #- 119.29.29.29
+    #- 114.114.114.114
+  nameserver:
+    # 53 端口容易被阻断，因此注释
+    #- 8.8.8.8
+    #- 1.1.1.1
+    #- 9.9.9.9
+    # DoT 的 853 端口容易被阻断，因此注释
+    #- tls://dns.google:853
+    #- tls://one.one.one.one:853
+    #- tls://dns.quad9.net:853
+    - https://dns.google/dns-query
+    # 简化配置，因此注释
+    #- https://cloudflare-dns.com/dns-query
+    #- https://dns.quad9.net/dns-query
+  nameserver-policy:
+    "geosite:cn,private":
+      - https://dns.alidns.com/dns-query
+      # 简化配置，因此注释
+      #- https://doh.pub/dns-query
+      #- https://sm2.doh.pub/dns-query
+    "geosite:geolocation-!cn":
+      - https://dns.google/dns-query
+      # 简化配置，因此注释
+      #- https://cloudflare-dns.com/dns-query
+      #- https://dns.quad9.net/dns-query
+  respect-rules: true
+  proxy-server-nameserver:
+    - https://dns.alidns.com/dns-query
+    # 简化配置，因此注释
+    #- https://doh.pub/dns-query
+    #- https://sm2.doh.pub/dns-query
+  direct-nameserver-follow-policy: false
+  direct-nameserver:
+    - https://dns.alidns.com/dns-query
+    # 简化配置，因此注释
+    #- https://doh.pub/dns-query
+    #- https://sm2.doh.pub/dns-query
+##### END dns #####
+##### ---------------------------------------------------------------------------------------------------- #####
+##### BEGIN sniffer #####
+# 你用的是 fake-ip 模式：靠嗅探 TLS SNI / HTTP Host 拿到真实域名，
+# 否则一些不走系统 DNS、直接连 IP 的连接会因为拿不到域名而绕过你精心分的 GEOSITE 规则。
+sniffer:
+  enable: true
+  parse-pure-ip: true
+  override-destination: true
+  sniff:
+    TLS:
+      ports: [443, 8443]
+    HTTP:
+      ports: [80, 8080-8880]
+    QUIC:
+      ports: [443, 8443]
+  skip-domain:
+    - "+.push.apple.com" # Apple 推送走 IP 直连即可，嗅探反而可能出问题
+##### END sniffer #####
